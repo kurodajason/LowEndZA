@@ -583,6 +583,12 @@ void input_handle_event(const SDL_Event *e) {
             extern void bugrec_mark(void);
             if (bugrec_active()) bugrec_mark();  // (recording for a bug report: runtime/bugrec.c)
         }
+        if (e->type == SDL_EVENT_KEY_DOWN && e->key.scancode == SDL_SCANCODE_F6 && !e->key.repeat) {  // LowEndZA
+            extern int g_lowend_level;
+            int l = (__atomic_load_n(&g_lowend_level, __ATOMIC_RELAXED) + 1) % 5;
+            __atomic_store_n(&g_lowend_level, l, __ATOMIC_RELAXED);
+            LOG("[lowend] cut level %d\n", l);
+        }
         if (e->key.scancode < SDL_SCANCODE_COUNT) keys_down[e->key.scancode] = e->type == SDL_EVENT_KEY_DOWN;
         // (F1-F12 are the app's own keys - menu, bug-report mark F8, captures F9 / F10 -, not play: they don't switch the
         // "Auto" icons to the keyboard's. #398: a Steam Deck's F8 mark did, and each switch restarts the game's font caches)

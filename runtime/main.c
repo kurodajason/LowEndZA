@@ -295,6 +295,13 @@ static void log_startup_info(void) {
 
 int main(int argc, char **argv) {
     plat_init();
+#ifdef _WIN32
+    {   // LowEndZA: what the .bat files used to set, so the game is started the normal way (a set variable wins)
+        static const char *def[][2] = {{"LARECOMP_VK_HOST_IMPORT", "0"}, {"LARECOMP_VK_NO_GRES", "1"}, {"LARECOMP_GPU_OVERLAP", "1"}};
+        for (size_t i = 0; i < sizeof def / sizeof def[0]; i++)
+            if (!getenv(def[i][0])) _putenv_s(def[i][0], def[i][1]);
+    }
+#endif
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--prepare")) {
             extern int launcher_prepare(int argc, char **argv);
