@@ -8269,6 +8269,22 @@ static void draw(CmdRec *r, bool indexed) {
                 (unsigned long long)xfb_size[0], (unsigned long long)xfb_addr[1], (unsigned long long)xfb_size[1],
                 (unsigned long long)xfb_addr[2], (unsigned long long)xfb_size[2]);
     }
+    {   // LowEndZA: no draws into the sun shadow maps (square depth array, 2-4 cascades)
+    static int low = -1;
+    if (low < 0) {
+        const char *e = getenv("LARECOMP_LOWEND_NO_SHADOWS");
+        low = e && atoi(e) != 0;
+        LOG("[lowend] shadow draws %s\n", low ? "off" : "on");
+    }
+    const NvnTexture *d = st.rt.depth;
+    if (low && !xfb_on && d && d->target == 4 && d->depth >= 2 && d->depth <= 4 &&
+        d->width == d->height && d->width >= 512) {
+        static uint64_t n;
+        if (++n == 1 || n % 100000 == 0) LOG("[lowend] %llu shadow draws skipped\n", (unsigned long long)n);
+        PROF_ADD(prof_draw);
+        return;
+    }
+}
     draw_(r, indexed);
     if (g_vk.hdr && st.rt.color[0] && !st.color_state[0] && st.rt.color[0]->backend &&
         ((TexBackend *)st.rt.color[0]->backend)->presented)

@@ -1,0 +1,36 @@
+# LowEndZA: builds lasrecomp.exe with a switch that skips drawing the sun shadow maps (LARECOMP_LOWEND_NO_SHADOWS=1).
+# Run it from the Actions tab: "LowEndZA build" > Run workflow. Download "LowEndZA" at the bottom of the finished run.
+name: LowEndZA build
+on:
+  workflow_dispatch:
+  push:
+    branches: [pokemon-za]
+    paths: ['runtime/**', '.github/workflows/lowend.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2022
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - shell: pwsh
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: make git python diffutils tar xz
+          pacboy: clang:p lld:p binutils:p nasm:p sdl3:p ffmpeg:p vulkan-devel:p shaderc:p spirv-tools:p pkgconf:p vulkan-memory-allocator:p
+      - name: FFmpeg, same build as the official release
+        run: bash tools/build_deps_windows.sh
+      - name: Build, same flags as the official release
+        run: |
+          make -j"$(nproc)" B=build/za-dist DEPS="$PWD/build/deps-win" RELEASE=1 GENARCH=-march=x86-64-v3 GENOPT="-O1 -DGUEST_VOLATILE" build/za-dist/lasrecomp.exe
+          mkdir out && cp build/za-dist/lasrecomp.exe out/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LowEndZA
+          path: out/lasrecomp.exe
