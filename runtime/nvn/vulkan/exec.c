@@ -559,6 +559,7 @@ static void gmir_copy_back(VkCommandBuffer cb);
 // ---- LARECOMP_GPUPROF_AT=<frame>: GPU time per pass / dispatch / copy of that frame, logged as "[gpuprof]".
 // A timestamp (ALL_COMMANDS: after everything before it) at each mark; a row = the work since the previous mark.
 bool g_gpuprof_frame;
+int g_lowend_hud;  // LowEndZA: the shown image and the HUD at the full resolution under a small scene (F7)
 int g_lowend_level = 1;  // LowEndZA: what is cut from the frame (draw(), fixed_state)
 static VkQueryPool gp_qp;
 static int gp_n;
@@ -8294,10 +8295,12 @@ static void draw(CmdRec *r, bool indexed) {
     // depth: fixed_state).
     int low = __atomic_load_n(&g_lowend_level, __ATOMIC_RELAXED);
     const NvnTexture *d = st.rt.depth;
+    bool no_color = true;  // (a depth-only pass has 8 colour slots, none bound: st.rt.ncolor is 8 there)
+    for (int i = 0; i < st.rt.ncolor; i++) if (st.rt.color[i]) no_color = false;
     if (low && !xfb_on && d) {
         bool square = d->width == d->height;
         bool sun = d->target == 4 && d->depth >= 2 && d->depth <= 4 && square && d->width >= 512;
-        if (sun || (low >= 2 && !st.rt.ncolor && square && d->width >= 256) || (low >= 3 && !st.rt.ncolor)) {
+        if (sun || (low >= 2 && no_color && square && d->width >= 256) || (low >= 3 && no_color)) {
             PROF_ADD(prof_draw);
             return;
         }

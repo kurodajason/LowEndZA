@@ -2377,7 +2377,8 @@ void backend_present_now(NvnTexture *t, uint64_t frame) {
             extern void renderer_set_present_full(bool on);
             float k = vk_taa_render_share();
             if (k < 1) os.sx *= k, os.sy *= k, os.lines *= k * 0.5f;  // (the textures' mip bias: log2(render / display) - 1, as AMD advises)
-            renderer_set_present_full(k < 1);
+            extern int g_lowend_hud;
+            renderer_set_present_full(k < 1 || __atomic_load_n(&g_lowend_hud, __ATOMIC_RELAXED));  // (LowEndZA: F7)
         }
         double sx = os.sx, sy = os.sy, vx = os.vx, vy = os.vy, vw = os.vw, vh = os.vh, shape = os.shape;
         output_scale_log((unsigned long long)frame, dw, dh, &os);  // (diagnostics: [scale] on a change)

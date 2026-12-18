@@ -1473,7 +1473,7 @@ static char g_ov_key[96];
 static int g_ov_same;  // frames built in a row with g_ov_key
 static float g_fps_dt[60];
 static int g_fps_n, g_fps_i;
-extern "C" int g_lowend_level;  // (LowEndZA: exec.c)
+extern "C" int g_lowend_level, g_lowend_hud;  // (LowEndZA: exec.c)
 static double g_fps_sum, g_fps_shown, g_fps_at;
 static void fps_note(double now, float dt) {
     if (g_fps_n == 60) g_fps_sum -= g_fps_dt[g_fps_i];
@@ -1934,7 +1934,7 @@ void menu_render(void *cmd, uint32_t target_w, uint32_t target_h) {
             pthread_mutex_lock(&q_lock);
             bool events = !q_events.empty();
             pthread_mutex_unlock(&q_lock);
-            if (!events) snprintf(key, sizeof key, "%.0fx%.0f fps %d %.0f | %s", tw, th, g_lowend_level,
+            if (!events) snprintf(key, sizeof key, "%.0fx%.0f fps %d%d %.0f | %s", tw, th, g_lowend_level, g_lowend_hud,
                                   g_fps_shown, rk);
         }
         ImDrawData *dd = ImGui::GetDrawData();
@@ -1992,7 +1992,7 @@ void menu_render(void *cmd, uint32_t target_w, uint32_t target_h) {
         ImGui::SetNextWindowBgAlpha(0.5f);
         ImGui::Begin("##fps", NULL, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize |
                                         ImGuiWindowFlags_NoInputs | ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoFocusOnAppearing);
-        ImGui::Text("%.0f fps  |  cut %d (F6)", g_ov_cache ? g_fps_shown : io.Framerate, g_lowend_level);
+        ImGui::Text("%.0f fps  |  cut %d (F6)  |  HUD %s (F7)", g_ov_cache ? g_fps_shown : io.Framerate, g_lowend_level, g_lowend_hud ? "sharp" : "small");
         ImGui::End();
     }
 
