@@ -477,9 +477,14 @@ void output_scale(double dw, double dh, bool reshape_allowed, double now, double
             if (pinned > 0) dyn = pinned;
             else { dyn_update(now, game_ms, win_ms, h * (hh ? 720 : 1080)); dyn = g_dyn; }
         }
-        else if (mode == RES_Q75) h *= 0.75;
-        else if (mode == RES_Q25) h *= 0.25;
-        else if (mode == RES_Q50) h *= 0.5;
+        else if (mode == RES_Q75 || mode == RES_Q25 || mode == RES_Q50) {
+            double q = mode == RES_Q75 ? 0.75 : mode == RES_Q25 ? 0.25 : 0.5;
+            // (LowEndZA, F7: the images stay allocated at the full size and the scene is drawn into their top-left part, as
+            // with Dynamic; the shown image and the HUD are whole then - textures.c present_full - so text is sharp)
+            extern int g_lowend_hud;
+            if (__atomic_load_n(&g_lowend_hud, __ATOMIC_RELAXED)) dyn = q;
+            else h *= q;
+        }
     }
     h = fmax(h, 0.1);  // (.25x of a small window)
     // The game sizes its render targets for the screen of the mode it was told (handheld: 1280x720, else 1920x1080), and
