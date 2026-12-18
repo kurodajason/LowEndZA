@@ -2319,6 +2319,13 @@ void backend_present_now(NvnTexture *t, uint64_t frame) {
     if (pp_on) pp_t = SDL_GetTicksNS();
     TexBackend *b = vk_tex(t, true);
     b->presented = b->shown = true;
+    {   // (LowEndZA: what the game presents, once a second)
+        static uint64_t last;
+        if (frame - last >= 60) {
+            last = frame;
+            LOG("[lowend] present %ux%u fmt %d scalable %d sx %.3f ax %.3f\n", t->width, t->height, (int)t->format, b->scalable, b->sx, b->ax);
+        }
+    }
     vk_end_pass();
     // the HD texture switch (F1 > Textures, applied while playing) and the texture dumps (tex_dump): between frames,
     // on the thread that uploads the textures (the render thread when it is on)

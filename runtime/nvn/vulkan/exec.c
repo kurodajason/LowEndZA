@@ -2015,6 +2015,12 @@ static void begin_pass(void) {
         if (!t) continue;
         renderer_mark_gpu_owned(t);
         pass_whole(t);
+        if (g_gpuprof_frame && ((TexBackend *)t->backend)->scalable) {  // (LowEndZA: why the HUD stays small)
+            TexBackend *tb = t->backend;
+            bool renderer_present_full(void);
+            LOG("[lowend] pass colour %d: %ux%u fmt %d shown %d presented %d sx %.3f ax %.3f full %d hud %d\n", i, t->width, t->height,
+                (int)t->format, tb->shown, tb->presented, tb->sx, tb->ax, renderer_present_full(), g_lowend_hud);
+        }
         uint32_t nly;
         VkImageView v = vk_render_view(t, &st.rt.cview[i], st.rt.has_cview[i], &nly);
         TexBackend *b = t->backend;
