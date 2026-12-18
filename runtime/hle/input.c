@@ -585,7 +585,7 @@ void input_handle_event(const SDL_Event *e) {
         }
         if (e->type == SDL_EVENT_KEY_DOWN && e->key.scancode == SDL_SCANCODE_F6 && !e->key.repeat) {  // LowEndZA
             extern int g_lowend_level;
-            int l = (__atomic_load_n(&g_lowend_level, __ATOMIC_RELAXED) + 1) % 5;
+            int l = (__atomic_load_n(&g_lowend_level, __ATOMIC_RELAXED) + 1) % 4;
             __atomic_store_n(&g_lowend_level, l, __ATOMIC_RELAXED);
             LOG("[lowend] cut level %d\n", l);
         }

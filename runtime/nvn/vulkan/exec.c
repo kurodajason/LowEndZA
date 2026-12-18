@@ -559,7 +559,7 @@ static void gmir_copy_back(VkCommandBuffer cb);
 // ---- LARECOMP_GPUPROF_AT=<frame>: GPU time per pass / dispatch / copy of that frame, logged as "[gpuprof]".
 // A timestamp (ALL_COMMANDS: after everything before it) at each mark; a row = the work since the previous mark.
 bool g_gpuprof_frame;
-int g_lowend_level = 1;  // LowEndZA: what is cut from the frame (draw())
+int g_lowend_level = 1;  // LowEndZA: what is cut from the frame (draw(), fixed_state)
 static VkQueryPool gp_qp;
 static int gp_n;
 // LARECOMP_GPU_WRITES=1: the guest memory each GPU operation may write (a compute dispatch's storage buffers, a
@@ -8144,6 +8144,8 @@ static void fixed_state(FixedState *f, bool flip_x, bool flip_y, bool native, Vk
     if (tol < 0) tol = ENV("LARECOMP_VK_EQUAL_TOL") != NULL;
     f->equal_tol = dop == VK_COMPARE_OP_EQUAL && tol;
     if (f->equal_tol) dop = VK_COMPARE_OP_LESS_OR_EQUAL;
+    if (dop == VK_COMPARE_OP_EQUAL && __atomic_load_n(&g_lowend_level, __ATOMIC_RELAXED) >= 3)
+        dop = VK_COMPARE_OP_LESS_OR_EQUAL, f->dw = f->dt;  // (LowEndZA: no pre-pass to be equal to; this pass writes the depth)
     f->dop = (uint8_t)dop;
     f->sten = st.ds[3] && pass_stencil;
     uint32_t ops = st.ds[5] | st.ds[6] << 8 | st.ds[7] << 16;
@@ -8287,14 +8289,15 @@ static void draw(CmdRec *r, bool indexed) {
                 (unsigned long long)xfb_addr[2], (unsigned long long)xfb_size[2]);
     }
     {   // LowEndZA: the cut level (F6 cycles it). 1: no draws into the sun shadow maps (square depth array, 2-4
-    // cascades); 2: nor into any other square depth-only target; 3: nor the depth-only draws of fs 9f593b (~100 draws,
-    // 8-12 ms on a UHD 610 in the city; in draw_, where the hash is known); 4: no depth-only draws at all.
+    // cascades); 2: nor into any other square depth-only target; 3: no depth pre-pass of the camera view either (~1000 draws,
+    // 20 ms of a 40 ms frame on a UHD 610 in the city; the main pass's EQUAL depth test becomes LESS_OR_EQUAL that writes
+    // depth: fixed_state).
     int low = __atomic_load_n(&g_lowend_level, __ATOMIC_RELAXED);
     const NvnTexture *d = st.rt.depth;
     if (low && !xfb_on && d) {
         bool square = d->width == d->height;
         bool sun = d->target == 4 && d->depth >= 2 && d->depth <= 4 && square && d->width >= 512;
-        if (sun || (low >= 2 && !st.rt.ncolor && square && d->width >= 256) || (low >= 4 && !st.rt.ncolor)) {
+        if (sun || (low >= 2 && !st.rt.ncolor && square && d->width >= 256) || (low >= 3 && !st.rt.ncolor)) {
             PROF_ADD(prof_draw);
             return;
         }
@@ -8428,8 +8431,6 @@ static void draw_(CmdRec *r, bool indexed) {
             }
         }
         for (int i = 0; i < nskip; i++) if (last_hash == skip[i]) { SKIP(SK_DEBUG_SKIP); return; }
-        if (last_hash == 0x9f593b313aba2713ull && !st.rt.ncolor &&  // (LowEndZA: cut level 3)
-            __atomic_load_n(&g_lowend_level, __ATOMIC_RELAXED) >= 3) { SKIP(SK_DEBUG_SKIP); return; }
         extern bool pot_level_active(void);
         if (last_hash == 0xa2177dbb72197bd9ull && pot_level_active()) { SKIP(SK_HIDDEN); return; }
         if (g_debug_frame && getenv("LARECOMP_LOG_FSHASH")) LOG("[fshash] fs=%llx hash %016llx\n", (unsigned long long)fs, (unsigned long long)last_hash);
